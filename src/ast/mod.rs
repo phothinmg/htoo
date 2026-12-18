@@ -67,7 +67,7 @@ impl MarkDocument {
 /// # Arguments
 ///
 /// - `input` — the raw Markdown source text (without front-matter).
-/// - `opts` — parser options (GFM, Kramdown, etc.).
+/// - `opts` — rendering and heading options.
 /// - `file_name` — optional file name to attach to the resulting [`PeisarDocument`].
 ///
 pub fn md_to_ast(input: &str, opts: &MarkOptions, file_name: Option<String>) -> MarkDocument {

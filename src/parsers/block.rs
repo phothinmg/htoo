@@ -1,14 +1,12 @@
-use super::table::{build_table, is_table_start, parse_delimiter_alignments};
-
-use super::{
-    attrs::parse_attrs,
-    inline::{
-        LinkRefMap, decode_char_references, parse_inline_with_hooks, unescape_backslash_punctuation,
-    },
+use super::attrs::parse_attrs;
+use super::inline::{
+    LinkRefMap, decode_char_references, parse_inline_with_hooks, unescape_backslash_punctuation,
 };
+use super::table::{build_table, is_table_start, parse_delimiter_alignments};
+use crate::ast::TaskState;
 use crate::{
     ast::{
-        Block, LinkReferenceDefinition, ListItem, TaskState,
+        Block, LinkReferenceDefinition, ListItem,
         attrs::Attributes,
         span::{Position, Span},
     },
@@ -168,7 +166,7 @@ impl<'a> ParserState<'a> {
         }
 
         // GFM table
-        if self.opts.gfm == Some(true) && is_table_start(self.lines, self.pos) {
+        if self.opts.gfm.unwrap_or(true) && is_table_start(self.lines, self.pos) {
             return Some(self.parse_table(start_line));
         }
 
@@ -253,30 +251,32 @@ impl<'a> ParserState<'a> {
     /// attribute block `{:...}` that applies to this block.  Blank lines
     /// between the block and the attribute marker are allowed.
     fn try_trailing_attrs(&mut self) -> Option<Attributes> {
-        if self.opts.kramdown != Some(true) {
+        if !self.opts.kramdown.unwrap_or(true) {
             return None;
         }
-        // Skip blank lines (but remember to consume them).
-        let mut peek = self.pos;
-        while peek < self.lines.len() && self.lines[peek].trim().is_empty() {
-            peek += 1;
-        }
-        if peek < self.lines.len() {
-            let trimmed = self.lines[peek].trim();
-            if trimmed.starts_with('{') && trimmed.ends_with('}') {
-                if let Some((attrs, _)) = parse_attrs(trimmed) {
-                    // Consume the blank lines + the attribute line.
-                    self.pos = peek + 1;
-                    return Some(attrs);
+        {
+            let mut peek = self.pos;
+            while peek < self.lines.len() && self.lines[peek].trim().is_empty() {
+                peek += 1;
+            }
+            if peek < self.lines.len() {
+                let trimmed = self.lines[peek].trim();
+                if trimmed.starts_with('{') && trimmed.ends_with('}') {
+                    if let Some((attrs, _)) = parse_attrs(trimmed) {
+                        self.pos = peek + 1;
+                        return Some(attrs);
+                    }
                 }
             }
+        }
+        {
+            let _ = self;
         }
         None
     }
     // -----------------------------------------------------------------------
     // Tables (GFM)
     // -----------------------------------------------------------------------
-
     fn parse_table(&mut self, start_line: usize) -> Block {
         let header_line = self.current().unwrap();
         let delimiter_line = self.lines[self.pos + 1];
@@ -544,7 +544,7 @@ impl<'a> ParserState<'a> {
                     && !is_fence(line)
                     && !html_block_interrupts_paragraph(self.lines, self.pos)
                     && !line.trim_start().starts_with('>')
-                    && !(self.opts.kramdown == Some(true) && is_kramdown_attr_line(line));
+                    && !(self.opts.kramdown.unwrap_or(true) && is_kramdown_attr_line(line));
                 if !can_lazy_continue {
                     break;
                 }
@@ -614,7 +614,7 @@ impl<'a> ParserState<'a> {
                     self.lines,
                     self.pos,
                     first_marker.kind,
-                    self.opts.kramdown == Some(true),
+                    self.opts.kramdown.unwrap_or(true),
                 );
                 self.pos += consumed;
                 let item_end = self.pos;
@@ -626,14 +626,13 @@ impl<'a> ParserState<'a> {
                 // of the collected content, so strip it when present —
                 // otherwise it would render as literal text alongside the
                 // generated `<input type="checkbox">`.
-                let task = if self.opts.gfm == Some(true) {
-                    parse_task_marker(line).map(|(state, _)| state)
+                let (task, content) = if self.opts.gfm.unwrap_or(true) {
+                    match parse_task_marker(line) {
+                        Some((state, _)) => (Some(state), strip_task_marker(content)),
+                        None => (None, content),
+                    }
                 } else {
-                    None
-                };
-                let content = match task {
-                    Some(_) => strip_task_marker(content),
-                    None => content,
+                    (None, content)
                 };
 
                 let inner = crate::ast::md_to_ast_with_hooks(
@@ -739,12 +738,12 @@ impl<'a> ParserState<'a> {
                 break;
             }
             // GFM table start
-            if self.opts.gfm == Some(true) && is_table_start(self.lines, self.pos) {
+            if self.opts.gfm.unwrap_or(true) && is_table_start(self.lines, self.pos) {
                 break;
             }
             // Kramdown block attribute marker `{:...}` on its own line
             // ends the paragraph (the attrs apply to it).
-            if self.opts.kramdown == Some(true) && is_kramdown_attr_line(line) {
+            if self.opts.kramdown.unwrap_or(true) && is_kramdown_attr_line(line) {
                 break;
             }
             let line = line.trim_start_matches(' ');
@@ -910,8 +909,10 @@ fn is_fence(line: &str) -> bool {
 /// Returns `true` if the line is a Kramdown block attribute marker `{:...}`
 /// or `{...}` on its own line.
 fn is_kramdown_attr_line(line: &str) -> bool {
-    let t = line.trim();
-    t.starts_with('{') && t.ends_with('}')
+    {
+        let t = line.trim();
+        return t.starts_with('{') && t.ends_with('}');
+    }
 }
 
 /// Returns `true` if the line is a thematic break (`---`, `***`, or `___`

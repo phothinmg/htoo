@@ -7,8 +7,7 @@ use std::collections::HashMap;
 /// A map of normalize link reference labels to `(url, title)`.
 pub type LinkRefMap = HashMap<String, (String, Option<String>)>;
 
-/// Parse inline markdown into a list of inline nodes, with the given
-/// options (controls GFM features).
+/// Parse inline markdown into a list of inline nodes with the given options.
 #[allow(unused)]
 pub fn parse_inline(input: &str, options: Option<&MarkOptions>) -> Vec<Inline> {
     parse_inline_with_refs(input, options, None)
@@ -35,8 +34,6 @@ pub fn parse_inline_with_hooks(
     refs: Option<&LinkRefMap>,
     hooks: &ParserHooks,
 ) -> Vec<Inline> {
-    let binding = MarkOptions::default();
-    let opts = options.unwrap_or(&binding);
     let mut tokens: Vec<Inline> = Vec::new();
     let chars: Vec<char> = input.chars().collect();
     let ctx = InlineCtx::new(input, &chars);
@@ -111,7 +108,11 @@ pub fn parse_inline_with_hooks(
         }
 
         // GFM strikethrough: ~~text~~
-        if opts.gfm == Some(true) && c == '~' && i + 1 < chars.len() && chars[i + 1] == '~' {
+        if options.is_none_or(|opts| opts.gfm.unwrap_or(true))
+            && c == '~'
+            && i + 1 < chars.len()
+            && chars[i + 1] == '~'
+        {
             if let Some((node, end)) = match_strikethrough(&chars, i, &ctx, options, hooks) {
                 flush_text(&mut tokens, &mut text, &mut text_start, &ctx, &chars);
                 tokens.push(node);
@@ -153,7 +154,7 @@ pub fn parse_inline_with_hooks(
         }
 
         // GFM autolink: bare URLs
-        if opts.gfm == Some(true) && (c == 'h' || c == 'w') {
+        if options.is_none_or(|opts| opts.gfm.unwrap_or(true)) && (c == 'h' || c == 'w') {
             if let Some((url, end)) = match_autolink(&chars, i) {
                 flush_text(&mut tokens, &mut text, &mut text_start, &ctx, &chars);
                 tokens.push(Inline::Link {

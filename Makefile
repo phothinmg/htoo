@@ -7,7 +7,6 @@ gpg:
 
 test:
 	cargo test
-
 install-hooks:
 	bash scripts/install-hooks.sh 
 commit:
