@@ -28,7 +28,7 @@ Add Htoo to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-htoo = { git = "https://gitlab.com/phothinmg/htoo" }
+htoo = { git = "https://github.com/phothinmg/htoo" }
 ```
 
 Parse Markdown and render it to an HTML fragment:
