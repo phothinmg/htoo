@@ -1,3 +1,8 @@
+//! Parsing of Kramdown-style block attribute lists.
+//!
+//! The parser recognizes IDs, classes, and key/value attributes in blocks
+//! such as `{:#intro .wide role="note"}`.
+
 use crate::ast::attrs::Attributes;
 
 /// Parse a Kramdown attribute block starting at the opening `{`.
@@ -11,11 +16,8 @@ use crate::ast::attrs::Attributes;
 ///
 /// # Example
 ///
-/// ```ignore
-/// // The attribute block in `{: #hero .card data-role="note"}` parses to:
-/// assert_eq!(attrs.parse_attrs(),
-///            "id=\"hero\" class=\"card\" data-role=\"note\"");
-/// ```
+/// The attribute block `{: #hero .card data-role="note"}` represents an ID,
+/// two classes, and a custom `data-role` attribute.
 pub fn parse_attrs(s: &str) -> Option<(Attributes, usize)> {
     let s = s.trim_start();
     if !s.starts_with('{') {

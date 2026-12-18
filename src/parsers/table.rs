@@ -1,3 +1,5 @@
+//! Helpers for recognizing and parsing GitHub Flavored Markdown tables.
+
 use super::inline;
 use crate::{
     ast::{Block, Table, TableCell, TableCellAlignment, TableRow, span::Span},

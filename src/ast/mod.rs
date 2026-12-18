@@ -57,7 +57,7 @@ impl MarkDocument {
     }
 }
 
-/// Parse a Markdown string into a [`PeisarDocument`] with the given options.
+/// Parse a Markdown string into a [`MarkDocument`] with the given options.
 ///
 /// This is the primary entry point for the parser.  It performs a pre-pass
 /// to collect all link reference definitions (so that reference-style links
@@ -68,7 +68,7 @@ impl MarkDocument {
 ///
 /// - `input` — the raw Markdown source text (without front-matter).
 /// - `opts` — rendering and heading options.
-/// - `file_name` — optional file name to attach to the resulting [`PeisarDocument`].
+/// - `file_name` — optional file name to attach to the resulting document.
 ///
 pub fn md_to_ast(input: &str, opts: &MarkOptions, file_name: Option<String>) -> MarkDocument {
     md_to_ast_with_hooks(input, opts, file_name, &ParserHooks::empty())
@@ -439,7 +439,7 @@ pub enum EmphasisLevel {
     /// `**bold**` / `__bold__`
     Bold,
 }
-/// Markdown parsing into a structured AST, with optional (parser and visitor) plugin
+/// Markdown parser that produces a structured AST and supports plugins.
 pub struct MarkAst {
     ast: MarkDocument,
     /// The raw Markdown source (kept for re-parsing when parser hooks are
@@ -455,6 +455,7 @@ pub struct MarkAst {
     plugins_applied: bool,
 }
 impl MarkAst {
+    /// Parse Markdown source into an AST using the supplied options or defaults.
     pub fn new(raw_md: String, options: Option<MarkOptions>) -> Self {
         let opts = options.unwrap_or_else(MarkOptions::default);
         let f_n = opts.file_name.clone();
@@ -519,15 +520,18 @@ impl MarkAst {
         self.plugins_applied = true;
     }
     #[allow(unused)]
+    /// Remove all registered plugins.
     pub fn clear_plugins(&mut self) {
         self.plugins.clear();
         self.plugins_applied = true;
     }
     #[allow(unused)]
+    /// Return the AST, leaving this parser with an empty document.
     pub fn take_ast(&mut self) -> MarkDocument {
         self.ensure_plugins_applied();
         std::mem::take(&mut self.ast)
     }
+    /// Return a clone of the AST, applying registered plugins first.
     pub fn get_ast(&mut self) -> MarkDocument {
         self.ensure_plugins_applied();
         self.ast.clone()

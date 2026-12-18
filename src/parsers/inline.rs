@@ -1,10 +1,17 @@
+//! Inline Markdown parsing.
+//!
+//! Converts text within blocks into inline AST nodes, resolving links and
+//! applying inline parser hooks when provided.
+
 use crate::ast::span::{Position, Span};
 use crate::ast::{EmphasisLevel, Inline};
 use crate::options::MarkOptions;
 use crate::plugin::{InlineParserContext, ParserHooks, finalize_hook_inline};
 use std::collections::HashMap;
 
-/// A map of normalize link reference labels to `(url, title)`.
+/// Link reference definitions keyed by normalized label.
+///
+/// Each value contains the link destination and its optional title.
 pub type LinkRefMap = HashMap<String, (String, Option<String>)>;
 
 /// Parse inline markdown into a list of inline nodes with the given options.

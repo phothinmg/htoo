@@ -1,3 +1,8 @@
+//! Parser hooks and AST visitor interfaces for extending Markdown processing.
+//!
+//! Implement [`PluginFactory`] to add parsing rules or transform nodes, then
+//! register the plugin with [`crate::Mark::use_plugin`].
+
 use crate::ast::{Block, Inline, MarkDocument, Table, attrs::Attributes, span::Span};
 
 /// Unified plugin factory for the AST engine.
@@ -517,6 +522,8 @@ pub(crate) fn finalize_hook_inline(node: Inline, pos: Span) -> Inline {
 }
 
 #[derive(Debug, Default, Clone)]
+/// Visitor edits expressed with optional values, suitable for callback
+/// adapters that need to distinguish an omitted choice from an explicit one.
 pub struct VisitorControl {
     /// Nodes to insert before the current node.
     pub insert_before: Option<Vec<Block>>,
@@ -541,6 +548,7 @@ impl From<VisitorControl> for VisitControl {
     }
 }
 #[derive(Debug, Default, Clone)]
+/// Inline-node counterpart to [`VisitorControl`].
 pub struct InlineVisitorControl {
     /// Nodes to insert before the current node.
     pub insert_before: Option<Vec<Inline>>,
@@ -565,6 +573,7 @@ impl From<InlineVisitorControl> for InlineVisitControl {
         }
     }
 }
+/// Result returned by a block parser callback.
 #[derive(Debug, Default, Clone)]
 pub struct BlockParseResult {
     /// The parsed block node.
@@ -572,6 +581,7 @@ pub struct BlockParseResult {
     /// Number of source lines consumed (must be at least `1`).
     pub consumed: Option<u32>,
 }
+/// Result returned by an inline parser callback.
 #[derive(Debug, Default, Clone)]
 pub struct InlineParseResult {
     /// The parsed inline node.
@@ -579,14 +589,17 @@ pub struct InlineParseResult {
     /// Number of characters consumed (`0` or missing declines).
     pub consumed: Option<u32>,
 }
+/// Callback for adapting a block-node visitor.
 pub type BlockCallback = Box<dyn Fn(Block) -> Option<VisitorControl> + Send + 'static>;
+/// Callback for adapting an inline-node visitor.
 pub type InlineCallback = Box<dyn Fn(Inline) -> Option<InlineVisitorControl> + Send + 'static>;
+/// Callback for adapting a block parser hook.
 pub type BlockParseCallback =
     Box<dyn Fn(BlockParserContext) -> Option<BlockParseResult> + Send + 'static>;
+/// Callback for adapting an inline parser hook.
 pub type InlineParseCallback =
     Box<dyn Fn(InlineParserContext) -> Option<InlineParseResult> + Send + 'static>;
 
-/// -
 #[derive(Default)]
 /// A plugin containing optional Markdown parser hooks and AST visitor
 /// callbacks.

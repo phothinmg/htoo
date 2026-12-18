@@ -1,3 +1,8 @@
+//! Rendering of parsed Markdown ASTs as HTML.
+//!
+//! Use [`ast_to_html`] for a one-step conversion or [`AstToHtml`] when
+//! rendering a document incrementally.
+
 use crate::{
     ast::{
         Block, EmphasisLevel, Inline, ListItem, MarkDocument, Table as AstTable,
@@ -39,11 +44,16 @@ impl RenderCache {
     }
 }
 
+/// Render a document AST to HTML with the supplied options.
+///
+/// Pass `None` to use [`MarkOptions::default`].
 pub fn ast_to_html(doc: MarkDocument, opts: Option<MarkOptions>) -> String {
     let mut r = AstToHtml::new(opts);
     r.render_document(&doc);
     r.finish()
 }
+
+/// Stateful renderer for converting AST nodes into HTML.
 pub struct AstToHtml {
     out: String,
     /// When `true`, inline text is HTML-escaped.
@@ -120,7 +130,7 @@ impl AstToHtml {
     /// content is emitted.  When `false`, a complete `<!DOCTYPE html>`
     /// document with `<html>`, `<head>`, and `<body>` wrappers is produced.
     pub fn render_document(&mut self, doc: &MarkDocument) {
-        if !self.opts.fragment.is_none() {
+        if self.opts.fragment.unwrap_or(true) {
             for b in &doc.children {
                 self.render_block(b);
             }

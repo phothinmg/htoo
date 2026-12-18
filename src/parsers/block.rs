@@ -1,3 +1,9 @@
+//! Block-level Markdown parsing.
+//!
+//! This module recognizes document blocks such as paragraphs, headings,
+//! lists, quotations, code blocks, tables, and link reference definitions.
+//! [`ParserState`] tracks the current position while parsing source lines.
+
 use super::attrs::parse_attrs;
 use super::inline::{
     LinkRefMap, decode_char_references, parse_inline_with_hooks, unescape_backslash_punctuation,
