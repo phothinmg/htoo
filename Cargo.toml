@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["packages/htoo","packages/htoo_core"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+authors = ["Pho Thin Maung <phothinmg@disroot.org>"]
+license = "Apache-2.0"
+repository = "https://gitlab.com/phothinmg/htoo"
+description = "Simple Markdown Parser written in Rust"
+exclude = [
+    "specs/**",
+    "docs/**",
+    "logo/**",
+    "scripts/**",
+    "Makefile",
+]
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+html-escape = "0.3.1"
+
